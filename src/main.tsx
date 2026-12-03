@@ -329,12 +329,7 @@ useEffect(() => {
 }, []);
 
 async function watchAd() {
-  const sdkType = typeof (window as any).show_11741797;
-
-console.log("NEXR Monetag diagnostic:", sdkType);
-
-setMessage(`Monetag diagnostic: ${sdkType}`);
-return;
+ 
 setMessage("Creating secure ad session...");
 
   try {
