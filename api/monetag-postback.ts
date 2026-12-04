@@ -1,6 +1,6 @@
 import type { VercelRequest, VercelResponse } from "@vercel/node";
 import { createClient } from "@supabase/supabase-js";
-
+import { timingSafeEqual } from "node:crypto";
 const supabaseUrl = process.env.SUPABASE_URL;
 const serviceRoleKey = process.env.SUPABASE_SERVICE_ROLE_KEY;
 
@@ -10,6 +10,31 @@ export default async function handler(
 ) {
   if (req.method !== "GET") {
     return res.status(405).json({ error: "Method not allowed" });
+  }
+   const expectedSecret = process.env.POSTBACK_SECRET;
+  const receivedSecret = req.query.secret;
+
+  if (!expectedSecret) {
+    console.error("POSTBACK_SECRET is not configured");
+
+    return res.status(500).json({
+      error: "Postback security configuration missing",
+    });
+  }
+
+  if (
+    typeof receivedSecret !== "string" ||
+    Buffer.byteLength(receivedSecret) !== Buffer.byteLength(expectedSecret) ||
+    !timingSafeEqual(
+      Buffer.from(receivedSecret),
+      Buffer.from(expectedSecret)
+    )
+  ) {
+    console.warn("Rejected unauthorized Monetag postback");
+
+    return res.status(403).json({
+      error: "Unauthorized postback",
+    });
   }
 
   if (!supabaseUrl || !serviceRoleKey) {
